@@ -228,12 +228,21 @@ export default function Receive() {
         // (an earlier draft of this code reused `txCode`, which is
         // semantically a pre-auth tx_code, not an access_token — fixed
         // before this landed).
-        const accessTokenForMdl = process.env.EXPO_PUBLIC_DEV_MDL_ACCESS_TOKEN;
+        // __DEV__ guard: EXPO_PUBLIC_* vars are inlined into every build
+        // profile, release included — Expo does not strip them based on
+        // profile. Without this check, a value present in a release build's
+        // environment would ship baked into the production bundle. Gating
+        // the read itself (not just the "unset" branch below) is what
+        // actually prevents that, since a release build could otherwise
+        // still pick up a value set in CI/EAS secrets for a different
+        // purpose.
+        const accessTokenForMdl = __DEV__ ? process.env.EXPO_PUBLIC_DEV_MDL_ACCESS_TOKEN : undefined;
         if (!accessTokenForMdl) {
           throw new Error(
             'mDL issuance needs the citizen\'s OIDC access_token, and this screen ' +
             'has no session source for it yet. Set EXPO_PUBLIC_DEV_MDL_ACCESS_TOKEN ' +
-            'for local/Fase-0 testing, or wire a real session source before shipping.',
+            'for local/Fase-0 testing (dev builds only — this is never read in a ' +
+            'release build), or wire a real session source before shipping.',
           );
         }
         const result = await requestMdl(agent, issuerUrl, accessTokenForMdl);
