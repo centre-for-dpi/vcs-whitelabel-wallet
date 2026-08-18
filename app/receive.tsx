@@ -18,6 +18,9 @@ import { checkTrust, TRUST_COLORS, TRUST_ICONS, type TrustStatus } from '../src/
 import { normalizeOffer } from '../src/agent/oid4vci/normalizeOffer';
 import { requestOid4VciCredentials } from '../src/agent/oid4vci/requestCredentials';
 import { storeOid4VciCredential, formatConfigId } from '../src/agent/oid4vci/storeCredential';
+import { isMdocOffer } from '../src/agent/mdl/isMdocOffer';
+import { requestMdl } from '../src/agent/mdl/requestMdl';
+import { storeMdoc } from '../src/agent/mdl/storeMdoc';
 
 const PRE_AUTH_GRANT = 'urn:ietf:params:oauth:grant-type:pre-authorized_code';
 
@@ -203,6 +206,46 @@ export default function Receive() {
     const { agent } = agentState;
     setStep('accepting');
     try {
+      if (isMdocOffer(normalizedOffer)) {
+        // mDL path: the issuer's mdl/issue endpoint takes the access_token
+        // directly (no separate token endpoint round-trip) and returns the
+        // signed mdoc after the proof-of-possession exchange requestMdl
+        // orchestrates. This bypasses the OID4VCI credential-request path
+        // below — mso_mdoc has its own proof/binding flow, not the
+        // jwt-vc/sd-jwt one requestOid4VciCredentials handles.
+        const issuerMeta = (normalizedOffer.metadata as Record<string, unknown>)
+          ?.credentialIssuer as Record<string, unknown> | undefined;
+        const issuerUrl = (issuerMeta?.credential_issuer as string | undefined)?.replace(/\/$/, '');
+        if (!issuerUrl) throw new Error('credential_issuer missing from mDL offer');
+
+        // The mDL endpoint's step 1 IS the token step for this flow — it
+        // takes the citizen's OIDC access_token directly, not a pre-auth
+        // code exchanged at a separate token_endpoint. This app does not
+        // yet expose a citizen OIDC session to this screen (see the plan's
+        // closing notes) — DEV_MDL_ACCESS_TOKEN is a development-only
+        // escape hatch, never a real citizen credential, and its absence
+        // fails loudly instead of silently reusing an unrelated field
+        // (an earlier draft of this code reused `txCode`, which is
+        // semantically a pre-auth tx_code, not an access_token — fixed
+        // before this landed).
+        const accessTokenForMdl = process.env.EXPO_PUBLIC_DEV_MDL_ACCESS_TOKEN;
+        if (!accessTokenForMdl) {
+          throw new Error(
+            'mDL issuance needs the citizen\'s OIDC access_token, and this screen ' +
+            'has no session source for it yet. Set EXPO_PUBLIC_DEV_MDL_ACCESS_TOKEN ' +
+            'for local/Fase-0 testing, or wire a real session source before shipping.',
+          );
+        }
+        const result = await requestMdl(agent, issuerUrl, accessTokenForMdl);
+        // result.keyId is passed through so the stored record carries the
+        // §AD-2 binding — see storeMdoc.ts (Task 6) for why this must not be
+        // dropped here.
+        await storeMdoc(agent, result.credentialBase64Url, result.keyId, { issuerName: offerInfo.issuer });
+
+        setStep('done');
+        return;
+      }
+
       const holder = agent.modules.openid4vc.holder;
 
       const issuerMeta = (normalizedOffer.metadata as Record<string, unknown>)
