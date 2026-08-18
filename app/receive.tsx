@@ -213,6 +213,27 @@ export default function Receive() {
         // orchestrates. This bypasses the OID4VCI credential-request path
         // below — mso_mdoc has its own proof/binding flow, not the
         // jwt-vc/sd-jwt one requestOid4VciCredentials handles.
+        // KNOWN GAP, investigated during the final whole-branch review —
+        // read before removing the __DEV__ gate below. `credential_issuer`
+        // comes from whatever OID4VCI adapter minted the offer (waltid or
+        // inji-certify today), NOT from verifiably-go's own public base —
+        // the two are configured as different hosts in this repo
+        // (config/backends*.json's issuerBaseUrl/offerIssuerUrl vs.
+        // VERIFIABLY_PUBLIC_URL). verifiably-go's own mdl/issue endpoint
+        // derives its expected `aud` from ITS OWN base (mdl_issue.go's
+        // mdlAudience/publicBase), so a walt.id/certify-minted offer's
+        // credential_issuer would point somewhere that either doesn't serve
+        // this route at all, or wouldn't match the aud verifiably-go
+        // expects. This can't fire in practice yet: this whole branch is
+        // gated behind __DEV__ below, and separately, mdl/issue authenticates
+        // against configured OIDC providers (verifyCitizenToken), not the
+        // OID4VCI pre-auth token an adapter-minted offer's token_endpoint
+        // would hand back — the two flows don't currently meet. Whoever
+        // wires up a real citizen session here must first decide whether
+        // verifiably-go becomes the mDL issuer of record (offer creation
+        // needs to advertise verifiably-go's own base) or fronts the
+        // adapter's mdoc issuance (this endpoint needs to go away) — do not
+        // just delete this comment and remove the __DEV__ gate.
         const issuerMeta = (normalizedOffer.metadata as Record<string, unknown>)
           ?.credentialIssuer as Record<string, unknown> | undefined;
         const issuerUrl = (issuerMeta?.credential_issuer as string | undefined)?.replace(/\/$/, '');
