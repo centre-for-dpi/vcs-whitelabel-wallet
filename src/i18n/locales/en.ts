@@ -92,6 +92,10 @@ const en = {
     optional_hint: 'You can deselect optional fields.',
     credential_revoked: 'This credential has been revoked and cannot be presented.',
   },
+  presentMdl: {
+    label_requested: 'Requested information',
+    approve_btn: 'Approve and share',
+  },
   scan: {
     manual_title: 'Paste OpenID link',
     manual_subtitle: 'Copy the link from your issuer and paste it here.',

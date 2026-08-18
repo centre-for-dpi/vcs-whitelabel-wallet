@@ -94,6 +94,10 @@ const es: Translation = {
     optional_hint: 'Puedes deseleccionar campos opcionales.',
     credential_revoked: 'Esta credencial ha sido revocada y no puede ser presentada.',
   },
+  presentMdl: {
+    label_requested: 'Información solicitada',
+    approve_btn: 'Aprobar y compartir',
+  },
   scan: {
     manual_title: 'Pegar enlace OpenID',
     manual_subtitle: 'Copia el enlace de tu emisor y pégalo aquí.',

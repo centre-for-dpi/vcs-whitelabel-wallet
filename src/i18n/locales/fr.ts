@@ -94,6 +94,10 @@ const fr: Translation = {
     optional_hint: 'Vous pouvez désélectionner les champs optionnels.',
     credential_revoked: 'Ce justificatif a été révoqué et ne peut pas être présenté.',
   },
+  presentMdl: {
+    label_requested: 'Informations demandées',
+    approve_btn: 'Approuver et partager',
+  },
   scan: {
     manual_title: 'Coller un lien OpenID',
     manual_subtitle: "Copiez le lien de votre émetteur et collez-le ici.",
